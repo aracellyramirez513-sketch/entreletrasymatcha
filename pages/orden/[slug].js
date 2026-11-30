@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { getOrdenes, getOrden } from '../../lib/notion'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 import Comentarios from '../../components/Comentarios'
-import { recortar } from '../../lib/seo'
+import { recortar, jsonLdOrden, migas, scriptJsonLd } from '../../lib/seo'
 
 const tipoOrdenInfo = {
   'Orden estricto':             { color: '#712B13', bg: '#FAECE7', border: '#F0997B', desc: 'Leer estrictamente en este orden — los libros se conectan directamente.' },
@@ -40,6 +40,7 @@ export default function DetalleOrden({ orden, slug }) {
   // Si en Notion están llenos "Título SEO" / "Descripción SEO", mandan esos.
   const tituloSEO = orden.titulo_seo || `${sagaConAutor}: orden de lectura | Entre letras y matcha`
   const descripcionSEO = orden.descripcion_seo || recortar(`Orden de lectura de ${sagaConAutor}.${orden.descripcion ? ` ${orden.descripcion}` : ''}`)
+  const ruta = `/orden/${slug}`
 
   return (
     <>
@@ -48,7 +49,17 @@ export default function DetalleOrden({ orden, slug }) {
         <meta name="description" content={descripcionSEO} />
         <meta property="og:title" content={tituloSEO} />
         <meta property="og:description" content={descripcionSEO} />
+        <meta property="og:type" content="article" />
         {orden.portada_saga && <meta property="og:image" content={orden.portada_saga} />}
+        <meta name="twitter:card" content={orden.portada_saga ? 'summary_large_image' : 'summary'} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={scriptJsonLd(
+          jsonLdOrden(orden, saga, ruta),
+          migas([
+            ['Inicio', '/'],
+            ...(orden.universo ? [[orden.universo.nombre, `/universo/${orden.universo.slug}`]] : []),
+            [saga, ruta],
+          ]),
+        )} />
       </Head>
 
       <div className="container">
@@ -123,7 +134,7 @@ export default function DetalleOrden({ orden, slug }) {
           {/* Lista de libros en orden */}
           {librosSerie.length > 0 && (
             <div style={{ borderTop:'1px solid var(--border)', paddingTop:'1.5rem', marginBottom:'1.5rem' }}>
-              <p style={{ fontSize:11, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 1.25rem' }}>Orden de lectura</p>
+              <h2 style={{ fontSize:11, fontWeight:400, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 1.25rem' }}>Orden de lectura</h2>
 
               <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
                 {librosSerie.map((libro, i) => (
@@ -157,7 +168,8 @@ function LibroCard({ libro, index }) {
     <div style={{ display:'grid', gridTemplateColumns:'70px 1fr', gap:16, alignItems:'start', background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:12, padding:'1rem' }}>
       <div style={{ position:'relative', flexShrink:0 }}>
         {libro.portada
-          ? <img src={libro.portada} alt={libro.titulo}
+          ? <img src={libro.portada} alt={`Portada de ${libro.titulo}`}
+              loading={index > 2 ? 'lazy' : undefined} decoding="async"
               style={{ width:70, height:102, objectFit:'cover', borderRadius:6, border:'1px solid var(--border-warm)', display:'block' }}
               onError={e => { e.target.style.background='var(--bg-tag)'; e.target.src='' }} />
           : <div style={{ width:70, height:102, borderRadius:6, background:'var(--bg-tag)', border:'1px solid var(--border)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:22 }}>📖</div>
