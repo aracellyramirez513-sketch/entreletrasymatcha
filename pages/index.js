@@ -855,17 +855,28 @@ function FavoritosAmazon({ libros }) {
 
 export async function getStaticProps() {
   const { libros, vinetas, rincon, leyendo, ordenes } = await getTodo()
-  // 4 favoritos al azar que tengan link de Amazon. Se elige aquí (y no en el
-  // navegador) para que el servidor y la página muestren los mismos libros.
-  // Cambian cada vez que el sitio se regenera.
+  // 4 favoritos que tengan link de Amazon, mezclados con una "semilla" del día
+  // (hora de Chile). Así cambian una vez al día y no en cada regeneración:
+  // si la página sale igual, Vercel no gasta escrituras ISR.
   const candidatos = libros.filter(l => l.favorito && l.link_amazon)
+  const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Santiago' })
+  let semilla = 0
+  for (const c of hoy) semilla = (semilla * 31 + c.charCodeAt(0)) >>> 0
+  const azarDelDia = () => {
+    semilla = (semilla + 0x6D2B79F5) >>> 0
+    let t = semilla
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
   for (let i = candidatos.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
+    const j = Math.floor(azarDelDia() * (i + 1))
     ;[candidatos[i], candidatos[j]] = [candidatos[j], candidatos[i]]
   }
   const favoritosAmazon = candidatos.slice(0, 4)
   return {
     props: { libros, vinetas, rincon, leyendo, ordenes, favoritosAmazon },
-    revalidate: 60,
+    // Se regenera como máximo una vez por hora (antes cada minuto)
+    revalidate: 3600,
   }
 }
