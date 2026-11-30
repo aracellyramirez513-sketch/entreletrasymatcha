@@ -260,7 +260,7 @@ export async function getStaticPaths() {
 export async function getStaticProps({ params }) {
   const orden = await getOrden(params.slug)
   if (!orden) return { notFound: true }
-  return { props: { orden, slug: params.slug }, revalidate: 60 }
+  return { props: { orden, slug: params.slug }, revalidate: 3600 }
 }
 
 // Íconos simples de línea para los botones de tiendas
