@@ -236,10 +236,17 @@ export default function Home({ libros, vinetas, rincon, leyendo, ordenes, favori
   return (
     <>
       <Head>
-        <title>Entre letras y matcha | Reseñas de dark romance, MM y romantasy</title>
-        <meta name="description" content="Reseñas de romance, dark romance, romantasy y más. Lecturas honestas con un matcha cerca." />
+        <title>Entre letras y matcha: reseñas de dark romance y romantasy</title>
+        <meta name="description" content="Reseñas y órdenes de lectura de dark romance, mafia, MM, romantasy y alien romance. Lecturas honestas con un matcha cerca." />
         <meta property="og:title" content="Entre letras y matcha" />
-        <meta property="og:description" content="Reseñas de romance, dark romance, romantasy y más." />
+        <meta property="og:description" content="Reseñas y órdenes de lectura de dark romance, mafia, MM, romantasy y alien romance." />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'WebSite',
+          name: 'Entre letras y matcha',
+          url: 'https://www.entreletrasymatcha.com/',
+          inLanguage: 'es',
+        }) }} />
       </Head>
 
       <div className="container">
