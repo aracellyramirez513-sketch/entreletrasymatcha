@@ -45,11 +45,13 @@ export async function getServerSideProps({ res }) {
     { ruta: '/', prioridad: '1.0' },
     { ruta: '/universos-literarios', prioridad: '0.8' },
     { ruta: '/tienda', prioridad: '0.6' },
-    ...libros.map(l => ({ ruta: `/resena/${l.slug}`, fecha: l.fecha, prioridad: '0.8', slug: l.slug })),
-    ...ordenes.map(o => ({ ruta: `/orden/${o.slug}`, fecha: o.fecha, prioridad: '0.8', slug: o.slug })),
-    ...universos.map(u => ({ ruta: `/universo/${u.slug}`, prioridad: '0.7', slug: u.slug })),
-    ...posts.map(p => ({ ruta: `/rincon/${p.slug}`, fecha: p.fecha, prioridad: '0.6', slug: p.slug })),
-    ...vinetas.map(v => ({ ruta: `/vineta/${v.slug}`, fecha: v.fecha, prioridad: '0.5', slug: v.slug })),
+    // lastmod = última edición en Notion (si no está, la fecha de publicación),
+    // así Google se entera cuando cambias un título, una descripción o un link
+    ...libros.map(l => ({ ruta: `/resena/${l.slug}`, fecha: l.editado || l.fecha, prioridad: '0.8', slug: l.slug })),
+    ...ordenes.map(o => ({ ruta: `/orden/${o.slug}`, fecha: o.editado || o.fecha, prioridad: '0.8', slug: o.slug })),
+    ...universos.map(u => ({ ruta: `/universo/${u.slug}`, fecha: u.editado, prioridad: '0.7', slug: u.slug })),
+    ...posts.map(p => ({ ruta: `/rincon/${p.slug}`, fecha: p.editado || p.fecha, prioridad: '0.6', slug: p.slug })),
+    ...vinetas.map(v => ({ ruta: `/vineta/${v.slug}`, fecha: v.editado || v.fecha, prioridad: '0.5', slug: v.slug })),
   ]
 
   // Descarta entradas sin slug y repetidas
