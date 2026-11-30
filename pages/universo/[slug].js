@@ -170,5 +170,5 @@ export async function getStaticProps({ params }) {
 
   const seriesDelUniverso = ordenes.filter(o => o.universo && o.universo.id === universo.id)
 
-  return { props: { universo, seriesDelUniverso, slug: params.slug }, revalidate: 60 }
+  return { props: { universo, seriesDelUniverso, slug: params.slug }, revalidate: 3600 }
 }

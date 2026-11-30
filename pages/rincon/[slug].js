@@ -500,5 +500,5 @@ export async function getStaticPaths() {
 export async function getStaticProps({ params }) {
   const post = await getPost(params.slug)
   if (!post) return { notFound: true }
-  return { props: { post, slug: params.slug }, revalidate: 60 }
+  return { props: { post, slug: params.slug }, revalidate: 3600 }
 }

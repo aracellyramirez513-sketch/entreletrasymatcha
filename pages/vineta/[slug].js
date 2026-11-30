@@ -99,5 +99,5 @@ export async function getStaticPaths() {
 export async function getStaticProps({ params }) {
   const vineta = await getVineta(params.slug)
   if (!vineta) return { notFound: true }
-  return { props: { vineta }, revalidate: 60 }
+  return { props: { vineta }, revalidate: 3600 }
 }

@@ -121,5 +121,5 @@ export async function getStaticProps() {
     return { ...u, num_series: seriesDelUniverso.length }
   })
 
-  return { props: { universos: universosEnriquecidos }, revalidate: 60 }
+  return { props: { universos: universosEnriquecidos }, revalidate: 3600 }
 }
