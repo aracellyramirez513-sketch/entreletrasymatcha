@@ -2,23 +2,31 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { getUniversos, getUniverso, getOrdenes } from '../../lib/notion'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
-import { recortar } from '../../lib/seo'
+import { recortar, jsonLdUniverso, migas, scriptJsonLd } from '../../lib/seo'
 
-export default function DetalleUniverso({ universo, seriesDelUniverso }) {
+export default function DetalleUniverso({ universo, seriesDelUniverso, slug }) {
   if (!universo) return <div className="container"><p>Universo no encontrado</p></div>
 
   const tropes = Array.isArray(universo.tropes_principales) ? universo.tropes_principales : []
-  const tituloSEO = universo.autor
+  // Si en Notion están llenos "Título SEO" / "Descripción SEO", mandan esos.
+  const tituloSEO = universo.titulo_seo || (universo.autor
     ? `${universo.nombre}: libros de ${universo.autor} en orden | Entre letras y matcha`
-    : `${universo.nombre}: universo literario | Entre letras y matcha`
+    : `${universo.nombre}: universo literario | Entre letras y matcha`)
+  const descripcionSEO = universo.descripcion_seo || recortar(universo.descripcion || `Universo literario de ${universo.autor}.`)
+  const ruta = `/universo/${slug || universo.slug}`
 
   return (
     <>
       <Head>
         <title>{tituloSEO}</title>
-        <meta name="description" content={recortar(`Universo literario de ${universo.autor}. ${universo.descripcion || ''}`)} />
+        <meta name="description" content={descripcionSEO} />
         <meta property="og:title" content={tituloSEO} />
+        <meta property="og:description" content={descripcionSEO} />
         {universo.imagen_autor && <meta property="og:image" content={universo.imagen_autor} />}
+        <script type="application/ld+json" dangerouslySetInnerHTML={scriptJsonLd(
+          jsonLdUniverso(universo, seriesDelUniverso, ruta),
+          migas([['Inicio', '/'], ['Universos literarios', '/universos-literarios'], [universo.nombre, ruta]]),
+        )} />
       </Head>
 
       <div className="container">
@@ -78,9 +86,9 @@ export default function DetalleUniverso({ universo, seriesDelUniverso }) {
           {/* Series del universo */}
           {seriesDelUniverso.length > 0 ? (
             <div>
-              <p style={{ fontSize:11, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 1.25rem' }}>
+              <h2 style={{ fontSize:11, fontWeight:400, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 1.25rem' }}>
                 Series que forman este universo
-              </p>
+              </h2>
 
               <div style={{ display:'flex', flexDirection:'column', gap:14 }}>
                 {seriesDelUniverso.map(serie => (
@@ -112,7 +120,7 @@ function SerieCard({ serie }) {
         onMouseEnter={e => e.currentTarget.style.opacity='0.88'}
         onMouseLeave={e => e.currentTarget.style.opacity='1'}>
         {serie.portada_saga && (
-          <img src={serie.portada_saga} alt={serie.titulo}
+          <img src={serie.portada_saga} alt={serie.titulo} loading="lazy" decoding="async"
             style={{ width:90, height:130, objectFit:'cover', borderRadius:6, border:'1px solid var(--border-warm)' }}
             onError={e => { e.target.style.background='var(--bg-tag)'; e.target.src='' }} />
         )}
@@ -162,5 +170,5 @@ export async function getStaticProps({ params }) {
 
   const seriesDelUniverso = ordenes.filter(o => o.universo && o.universo.id === universo.id)
 
-  return { props: { universo, seriesDelUniverso }, revalidate: 60 }
+  return { props: { universo, seriesDelUniverso, slug: params.slug }, revalidate: 60 }
 }
