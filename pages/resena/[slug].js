@@ -351,7 +351,7 @@ export async function getStaticProps({ params }) {
     universo = null
   }
 
-  return { props: { libro, slug: params.slug, contexto, universo }, revalidate: 60 }
+  return { props: { libro, slug: params.slug, contexto, universo }, revalidate: 3600 }
 }
 
 // Íconos simples de línea para los botones de "¿Dónde comprarlo?"
