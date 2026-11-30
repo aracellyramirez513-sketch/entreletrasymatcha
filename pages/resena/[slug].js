@@ -1,9 +1,9 @@
 import Head from 'next/head'
 import Link from 'next/link'
-import { getLibros, getLibro, getContextoSerie } from '../../lib/notion'
+import { getLibros, getLibro, getContextoSerie, getUniversos } from '../../lib/notion'
 import { Stars, Pill, SiteHeader, Newsletter, Footer, TiendaBanner } from '../../components/ui'
 import Comentarios from '../../components/Comentarios'
-import { recortar } from '../../lib/seo'
+import { recortar, jsonLdResena, migas, scriptJsonLd } from '../../lib/seo'
 
 // Convierte el texto plano que viene de Notion en párrafos reales.
 // Notion guarda los saltos como \n y el HTML los colapsa, por eso hay que partirlos a mano.
@@ -38,7 +38,7 @@ function MiniLibro({ libro }) {
     <div style={{ position:'relative', width:56 }}>
       <div style={{ width:56, height:84, borderRadius:6, border:marco, overflow:'hidden', background:'var(--bg-tag)', display:'flex', alignItems:'center', justifyContent:'center' }}>
         {libro.portada
-          ? <img src={libro.portada} alt={libro.titulo} style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }} />
+          ? <img src={libro.portada} alt={libro.titulo} loading="lazy" decoding="async" style={{ width:'100%', height:'100%', objectFit:'cover', display:'block' }} />
           : <span style={{ fontSize:18, color:'var(--text-muted)', fontFamily:'sans-serif' }}>{libro.numero || '?'}</span>}
       </div>
       {libro.numero && (
@@ -71,7 +71,7 @@ function TarjetaVecina({ libro, direccion }) {
     <Link href={`/resena/${libro.slug}`}
       style={{ display:'flex', gap:12, alignItems:'center', background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:12, padding:12, textDecoration:'none', flexDirection: esSiguiente ? 'row-reverse' : 'row' }}>
       {libro.portada
-        ? <img src={libro.portada} alt="" style={{ width:38, height:56, objectFit:'cover', borderRadius:4, border:'1px solid var(--border-warm)', flexShrink:0 }} />
+        ? <img src={libro.portada} alt="" loading="lazy" decoding="async" style={{ width:38, height:56, objectFit:'cover', borderRadius:4, border:'1px solid var(--border-warm)', flexShrink:0 }} />
         : <div style={{ width:38, height:56, borderRadius:4, background:'var(--bg-tag)', flexShrink:0 }} />}
       <div style={{ minWidth:0, textAlign: esSiguiente ? 'right' : 'left', flex:1 }}>
         <p style={{ margin:0, fontSize:11, fontFamily:'sans-serif', color:'#9b7b5e', textTransform:'uppercase', letterSpacing:'0.06em' }}>
@@ -94,7 +94,7 @@ function NavSerie({ contexto }) {
 
   return (
     <div style={{ borderTop:'1px solid var(--border)', paddingTop:'1.5rem', marginBottom:'1.5rem' }}>
-      <p style={{ fontSize:11, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 0.75rem' }}>Seguir leyendo la serie</p>
+      <h2 style={estiloSeccion}>Seguir leyendo la serie</h2>
 
       {orden && (
         <Link href={`/orden/${orden.slug}`}
@@ -125,7 +125,22 @@ function NavSerie({ contexto }) {
   )
 }
 
-export default function DetalleLibro({ libro, slug, contexto }) {
+// Enlace al universo de la autora, para reseñas que todavía no tienen orden
+function LinkUniverso({ universo, autor }) {
+  if (!universo) return null
+  return (
+    <Link href={`/universo/${universo.slug}`}
+      style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:12, background:'#EEEDFE', border:'1px solid #AFA9EC', borderRadius:12, padding:'12px 16px', marginBottom:'1.5rem', textDecoration:'none' }}>
+      <span style={{ fontSize:14, color:'#3C3489', fontFamily:'sans-serif' }}>🌌 Más de {autor || universo.autor}: <strong>{universo.nombre}</strong></span>
+      <span style={{ fontSize:13, fontFamily:'sans-serif', color:'#3C3489', whiteSpace:'nowrap' }}>Ver el universo →</span>
+    </Link>
+  )
+}
+
+// Etiqueta de sección: se ve igual que antes, pero es un h2 para Google
+const estiloSeccion = { fontSize:11, fontWeight:400, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 0.75rem' }
+
+export default function DetalleLibro({ libro, slug, contexto, universo = null }) {
   if (!libro) return <div className="container"><p>No encontrado</p></div>
 
   const tags = Array.isArray(libro.tags) ? libro.tags : (libro.tags||'').split(',').map(t=>t.trim()).filter(Boolean)
@@ -137,7 +152,10 @@ export default function DetalleLibro({ libro, slug, contexto }) {
     tags:   (libro[`protagonista${n}_tags`]||'').split(',').map(t=>t.trim()).filter(Boolean),
   }))
 
-  const tituloSEO = `${libro.titulo}${libro.autor ? ` de ${libro.autor}` : ''}: reseña | Entre letras y matcha`
+  // Si en Notion están llenos "Título SEO" / "Descripción SEO", mandan esos.
+  const tituloSEO = libro.titulo_seo || `${libro.titulo}${libro.autor ? ` de ${libro.autor}` : ''}: reseña | Entre letras y matcha`
+  const descripcionSEO = libro.descripcion_seo || recortar(libro.sinopsis)
+  const ruta = `/resena/${slug}`
 
   const ordenDeLaSerie = contexto && contexto.orden ? contexto.orden : null
   const lineaSerie = libro.serie
@@ -148,10 +166,20 @@ export default function DetalleLibro({ libro, slug, contexto }) {
     <>
       <Head>
         <title>{tituloSEO}</title>
-        <meta name="description" content={recortar(libro.sinopsis)} />
+        <meta name="description" content={descripcionSEO} />
+        <meta property="og:type" content="article" />
         <meta property="og:title" content={tituloSEO} />
-        <meta property="og:description" content={recortar(libro.sinopsis)} />
+        <meta property="og:description" content={descripcionSEO} />
         {libro.portada && <meta property="og:image" content={libro.portada} />}
+        <meta name="twitter:card" content={libro.portada ? 'summary_large_image' : 'summary'} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={scriptJsonLd(
+          jsonLdResena(libro, ruta),
+          migas([
+            ['Inicio', '/'],
+            ...(contexto && contexto.orden ? [[contexto.orden.titulo, `/orden/${contexto.orden.slug}`]] : []),
+            [libro.titulo, ruta],
+          ]),
+        )} />
       </Head>
 
       <div className="container">
@@ -196,14 +224,14 @@ export default function DetalleLibro({ libro, slug, contexto }) {
 
           {/* Sinopsis */}
           <div style={{ borderTop:'1px solid var(--border)', paddingTop:'1.5rem', marginBottom:'1.5rem' }}>
-            <p style={{ fontSize:11, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 0.75rem' }}>Sinopsis</p>
+            <h2 style={estiloSeccion}>Sinopsis</h2>
             <Parrafos texto={libro.sinopsis} style={{ fontSize:15, color:'var(--text-body)', lineHeight:1.8 }} />
           </div>
 
           {/* Protagonistas */}
           {protagonistas.length > 0 && (
             <div style={{ marginBottom:'1.5rem' }}>
-              <p style={{ fontSize:11, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 0.75rem' }}>Los protagonistas</p>
+              <h2 style={estiloSeccion}>Los protagonistas</h2>
               <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit,minmax(200px,1fr))', gap:12 }}>
                 {protagonistas.map((p, i) => (
                   <div key={i} style={{ background:'#f5ede4', border:'1px solid #d4bfaa', borderLeft:'4px solid #9b7b5e', borderRadius:10, padding:'1rem' }}>
@@ -228,14 +256,14 @@ export default function DetalleLibro({ libro, slug, contexto }) {
 
           {/* Reseña */}
           <div style={{ background:'var(--bg-card)', border:'1px solid var(--border)', borderRadius:12, padding:'1.25rem 1.5rem', marginBottom:'1.5rem' }}>
-            <p style={{ fontSize:11, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 0.75rem' }}>Mi reseña</p>
+            <h2 style={estiloSeccion}>Mi reseña</h2>
             <Parrafos texto={libro.resena} style={{ fontSize:15, color:'var(--text-body)', lineHeight:1.85, fontStyle:'italic' }} gap="1.1rem" />
           </div>
 
           {/* Para quién es */}
           {libro.para_quien && (
             <div style={{ background:'#edf4e8', border:'1px solid var(--border)', borderRadius:12, padding:'1.25rem 1.5rem', marginBottom:'1.5rem' }}>
-              <p style={{ fontSize:11, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 0.75rem' }}>¿Para quién es?</p>
+              <h2 style={estiloSeccion}>¿Para quién es?</h2>
               <div style={{ display:'flex', flexDirection:'column', gap:8 }}>
                 {libro.para_quien.split('|').map(p => p.trim()).filter(Boolean).map((punto, i) => (
                   <div key={i} style={{ display:'flex', gap:10, alignItems:'flex-start' }}>
@@ -276,6 +304,9 @@ export default function DetalleLibro({ libro, slug, contexto }) {
           {/* Navegación de la serie */}
           <NavSerie contexto={contexto} />
 
+          {/* Universo de la autora */}
+          <LinkUniverso universo={universo} autor={libro.autor} />
+
           {/* Tienda */}
           <TiendaBanner />
 
@@ -309,7 +340,18 @@ export async function getStaticProps({ params }) {
     contexto = null
   }
 
-  return { props: { libro, slug: params.slug, contexto }, revalidate: 60 }
+  // Universo de la misma autora (para enlazarlo aunque la saga no tenga orden)
+  let universo = null
+  try {
+    const clave = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '')
+    const universos = await getUniversos()
+    const u = libro.autor ? universos.find(x => x.autor && clave(x.autor) === clave(libro.autor)) : null
+    if (u) universo = { slug: u.slug, nombre: u.nombre, autor: u.autor }
+  } catch (e) {
+    universo = null
+  }
+
+  return { props: { libro, slug: params.slug, contexto, universo }, revalidate: 60 }
 }
 
 // Íconos simples de línea para los botones de "¿Dónde comprarlo?"
