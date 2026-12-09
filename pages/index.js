@@ -774,7 +774,7 @@ const AMAZON_TAG = 'entreletrasym-20'
 const conTag = asin => `https://www.amazon.com/dp/${asin}?tag=${AMAZON_TAG}`
 
 const EQUIPO_LECTURA = [
-  { nombre: 'Kindle Colorsoft', asin: 'B0CX8MT2M2', oferta: true,
+  { nombre: 'Kindle Colorsoft', asin: 'B0CX8MT2M2', oferta: false,
     frase: 'Ahí leo todas estas historias, y las portadas se ven a color.' },
   { nombre: 'Funda transparente', asin: 'B0FHHJQ68J', oferta: false,
     frase: 'Lo protege sin tapar lo lindo, y deja ver los stickers.' },
