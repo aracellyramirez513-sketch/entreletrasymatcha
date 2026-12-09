@@ -131,7 +131,7 @@ const idiomaSvg = <svg width={18} height={18} viewBox="0 0 24 24" fill="none" st
 export function SitioHermano() {
   const [hover, setHover] = useState(false)
   return (
-    <a href={SITIO_HERMANO.url} target="_blank" rel="noopener" hrefLang="en"
+    <a href={SITIO_HERMANO.url} target="_blank" rel="noopener" hrefLang="en" lang="en"
       onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
       style={{
         display:'inline-flex', alignItems:'center', gap:10, marginTop:14,
@@ -141,7 +141,7 @@ export function SitioHermano() {
         transition:'border-color 0.15s',
       }}>
       <span style={{ color:'var(--text-accent)', display:'flex', flexShrink:0 }}>{idiomaSvg}</span>
-      <span>¿Lees en inglés? Visita mi sitio hermano <strong style={{ color:'var(--border-strong)', fontWeight:600 }}>{SITIO_HERMANO.nombre}</strong> →</span>
+      <span>Reading in English? Visit my sister site <strong style={{ color:'var(--border-strong)', fontWeight:600 }}>{SITIO_HERMANO.nombre}</strong> →</span>
     </a>
   )
 }
