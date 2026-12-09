@@ -117,8 +117,32 @@ export function Perfil() {
         <div style={{ display:'flex', gap:10, flexWrap:'wrap' }}>
           {socialLinks.map(s => <SocialBtn key={s.label} {...s} />)}
         </div>
+        <SitioHermano />
       </div>
     </div>
+  )
+}
+
+// ─── Sitio hermano (Reading with Matcha, en inglés) ─────────────────────────
+export const SITIO_HERMANO = { nombre: 'Reading with Matcha', url: 'https://www.readingwithmatcha.com' }
+
+const idiomaSvg = <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h7"/><path d="M9 3v2c0 4.418 -2.239 8 -5 8"/><path d="M5 9c0 2.144 2.952 3.908 6.7 4"/><path d="M12 20l4 -9l4 9"/><path d="M19.1 18h-6.2"/></svg>
+
+export function SitioHermano() {
+  const [hover, setHover] = useState(false)
+  return (
+    <a href={SITIO_HERMANO.url} target="_blank" rel="noopener" hrefLang="en"
+      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
+      style={{
+        display:'inline-flex', alignItems:'center', gap:10, marginTop:14,
+        background:'var(--bg-tag)', border:`1px solid ${hover ? 'var(--border-strong)' : 'var(--border)'}`,
+        borderRadius:'var(--radius-sm)', padding:'10px 14px', textDecoration:'none',
+        color:'var(--text-body)', fontSize:13, fontFamily:'sans-serif', lineHeight:1.4,
+        transition:'border-color 0.15s',
+      }}>
+      <span style={{ color:'var(--text-accent)', display:'flex', flexShrink:0 }}>{idiomaSvg}</span>
+      <span>¿Lees en inglés? Visita mi sitio hermano <strong style={{ color:'var(--border-strong)', fontWeight:600 }}>{SITIO_HERMANO.nombre}</strong> →</span>
+    </a>
   )
 }
 
@@ -275,6 +299,12 @@ export function Newsletter() {
 export function Footer() {
   return (
     <footer style={{ textAlign:'center', fontSize:12, color:'var(--text-muted)', marginTop:'2rem', fontFamily:'sans-serif' }}>
+      <p style={{ margin:'0 0 8px', color:'var(--text-accent)' }}>
+        También en inglés:{' '}
+        <a href={SITIO_HERMANO.url} target="_blank" rel="noopener" hrefLang="en" style={{ color:'var(--text-accent)', textDecoration:'underline' }}>
+          {SITIO_HERMANO.nombre}
+        </a>
+      </p>
       <p style={{ margin:0 }}>Entre letras y matcha · Hecho con amor por Ari</p>
       <p style={{ margin:'6px 0 0', fontSize:11, opacity:0.85 }}>
         Algunos enlaces son de afiliada. Como Afiliada de Amazon, gano comisiones por las compras que califican.
