@@ -5,6 +5,60 @@ import { Stars, Pill, SiteHeader, Newsletter, Footer, TiendaBanner } from '../..
 import Comentarios from '../../components/Comentarios'
 import { recortar, jsonLdResena, migas, scriptJsonLd } from '../../lib/seo'
 
+// Sitio hermano (Reading with Matcha, en inglés).
+// Casi todas las reseñas tienen el mismo slug en ambos sitios. El botón solo aparece
+// si la reseña está publicada allá, revisando el sitemap de RWM.
+const BASE_HERMANO = 'https://www.readingwithmatcha.com'
+const BASE_SITIO = 'https://www.entreletrasymatcha.com'
+
+// Reseñas cuyo slug cambia entre los dos sitios (slug ELYM: slug RWM)
+const EXCEPCIONES_SLUG_HERMANO = {
+  'besar-a-un-angel': 'kiss-an-angel',
+  'shield-of-sparrow': 'shield-of-sparrows',
+}
+
+// El sitemap se lee una vez y se reutiliza unos minutos, para no pedirlo en cada reseña del build.
+let cacheHermano = { en: 0, promesa: null }
+
+function getSlugsResenasHermano() {
+  const ahora = Date.now()
+  if (cacheHermano.promesa && ahora - cacheHermano.en < 10 * 60 * 1000) return cacheHermano.promesa
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 5000)
+  const promesa = fetch(`${BASE_HERMANO}/sitemap.xml`, { signal: controller.signal })
+    .then(r => (r.ok ? r.text() : ''))
+    .then(xml => {
+      const slugs = new Set()
+      for (const m of xml.matchAll(/<loc>[^<]*\/resena\/([^<\/]+)<\/loc>/g)) slugs.add(m[1])
+      return slugs
+    })
+    .catch(() => new Set())
+    .finally(() => clearTimeout(timer))
+  cacheHermano = { en: ahora, promesa }
+  return promesa
+}
+
+async function getUrlResenaHermano(slug) {
+  const slugHermano = EXCEPCIONES_SLUG_HERMANO[slug] || slug
+  const slugs = await getSlugsResenasHermano()
+  return slugs.has(slugHermano) ? `${BASE_HERMANO}/resena/${slugHermano}` : null
+}
+
+function LinkResenaHermano({ url }) {
+  return (
+    <a href={url} target="_blank" rel="noopener" hrefLang="en" lang="en"
+      style={{
+        display:'inline-flex', alignItems:'center', gap:6, marginTop:'0.75rem',
+        fontSize:12, fontFamily:'sans-serif', color:'var(--text-accent)',
+        background:'var(--bg-tag)', border:'1px solid var(--border)', borderRadius:20,
+        padding:'4px 12px', textDecoration:'none',
+      }}>
+      <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 5h7"/><path d="M9 3v2c0 4.418 -2.239 8 -5 8"/><path d="M5 9c0 2.144 2.952 3.908 6.7 4"/><path d="M12 20l4 -9l4 9"/><path d="M19.1 18h-6.2"/></svg>
+      Read this review in English
+    </a>
+  )
+}
+
 // Convierte el texto plano que viene de Notion en párrafos reales.
 // Notion guarda los saltos como \n y el HTML los colapsa, por eso hay que partirlos a mano.
 function Parrafos({ texto, style, gap = '1rem' }) {
@@ -140,7 +194,7 @@ function LinkUniverso({ universo, autor }) {
 // Etiqueta de sección: se ve igual que antes, pero es un h2 para Google
 const estiloSeccion = { fontSize:11, fontWeight:400, fontFamily:'sans-serif', textTransform:'uppercase', letterSpacing:'0.1em', color:'var(--text-muted)', margin:'0 0 0.75rem' }
 
-export default function DetalleLibro({ libro, slug, contexto, universo = null }) {
+export default function DetalleLibro({ libro, slug, contexto, universo = null, urlHermano = null }) {
   if (!libro) return <div className="container"><p>No encontrado</p></div>
 
   const tags = Array.isArray(libro.tags) ? libro.tags : (libro.tags||'').split(',').map(t=>t.trim()).filter(Boolean)
@@ -172,6 +226,8 @@ export default function DetalleLibro({ libro, slug, contexto, universo = null })
         <meta property="og:description" content={descripcionSEO} />
         {libro.portada && <meta property="og:image" content={libro.portada} />}
         <meta name="twitter:card" content={libro.portada ? 'summary_large_image' : 'summary'} />
+        {urlHermano && <link rel="alternate" hrefLang="es" href={`${BASE_SITIO}/resena/${slug}`} />}
+        {urlHermano && <link rel="alternate" hrefLang="en" href={urlHermano} />}
         <script type="application/ld+json" dangerouslySetInnerHTML={scriptJsonLd(
           jsonLdResena(libro, ruta),
           migas([
@@ -219,6 +275,7 @@ export default function DetalleLibro({ libro, slug, contexto, universo = null })
                   {tags.map(t => <Pill key={t} bg="var(--bg-tag-dark)">{t}</Pill>)}
                 </div>
               )}
+              {urlHermano && <div><LinkResenaHermano url={urlHermano} /></div>}
             </div>
           </div>
 
@@ -351,7 +408,14 @@ export async function getStaticProps({ params }) {
     universo = null
   }
 
-  return { props: { libro, slug: params.slug, contexto, universo }, revalidate: 3600 }
+  let urlHermano = null
+  try {
+    urlHermano = await getUrlResenaHermano(params.slug)
+  } catch (e) {
+    urlHermano = null
+  }
+
+  return { props: { libro, slug: params.slug, contexto, universo, urlHermano }, revalidate: 3600 }
 }
 
 // Íconos simples de línea para los botones de "¿Dónde comprarlo?"
