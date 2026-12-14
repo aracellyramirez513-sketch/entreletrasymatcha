@@ -1,6 +1,6 @@
 import Head from 'next/head'
 import Link from 'next/link'
-import { getUniversos, getOrdenes } from '../lib/notion'
+import { getUniversos, getOrdenes, sinEditado } from '../lib/notion'
 import { SiteHeader, Newsletter, Footer } from '../components/ui'
 
 export default function UniversosLiterarios({ universos }) {
@@ -121,5 +121,5 @@ export async function getStaticProps() {
     return { ...u, num_series: seriesDelUniverso.length }
   })
 
-  return { props: { universos: universosEnriquecidos }, revalidate: 3600 }
+  return { props: sinEditado({ universos: universosEnriquecidos }), revalidate: 3600 }
 }

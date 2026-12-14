@@ -1,6 +1,6 @@
 import Head from 'next/head'
 import Link from 'next/link'
-import { getVinetas, getVineta } from '../../lib/notion'
+import { getVinetas, getVineta, sinEditado } from '../../lib/notion'
 import { Stars, Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 import { recortar } from '../../lib/seo'
 
@@ -98,6 +98,8 @@ export async function getStaticPaths() {
 
 export async function getStaticProps({ params }) {
   const vineta = await getVineta(params.slug)
-  if (!vineta) return { notFound: true }
-  return { props: { vineta }, revalidate: 3600 }
+  // Si aún no sale (fecha futura), se vuelve a revisar en una hora
+  if (!vineta) return { notFound: true, revalidate: 3600 }
+  // Se regenera como máximo una vez al día (antes cada hora)
+  return { props: sinEditado({ vineta }), revalidate: 86400 }
 }

@@ -1,6 +1,6 @@
 import Head from 'next/head'
 import Link from 'next/link'
-import { getRincon, getPost } from '../../lib/notion'
+import { getRincon, getPost, sinEditado } from '../../lib/notion'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 import Comentarios from '../../components/Comentarios'
 
@@ -499,6 +499,8 @@ export async function getStaticPaths() {
 
 export async function getStaticProps({ params }) {
   const post = await getPost(params.slug)
-  if (!post) return { notFound: true }
-  return { props: { post, slug: params.slug }, revalidate: 3600 }
+  // Si aún no sale (fecha futura), se vuelve a revisar en una hora
+  if (!post) return { notFound: true, revalidate: 3600 }
+  // Se regenera como máximo una vez al día (antes cada hora)
+  return { props: sinEditado({ post, slug: params.slug }), revalidate: 86400 }
 }
