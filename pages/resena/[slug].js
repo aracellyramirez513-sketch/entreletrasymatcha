@@ -1,6 +1,6 @@
 import Head from 'next/head'
 import Link from 'next/link'
-import { getLibros, getLibro, getContextoSerie, getUniversos } from '../../lib/notion'
+import { getLibros, getLibro, getContextoSerie, getUniversos, sinEditado } from '../../lib/notion'
 import { Stars, Pill, SiteHeader, Newsletter, Footer, TiendaBanner } from '../../components/ui'
 import Comentarios from '../../components/Comentarios'
 import { recortar, jsonLdResena, migas, scriptJsonLd } from '../../lib/seo'
@@ -388,7 +388,8 @@ export async function getStaticPaths() {
 
 export async function getStaticProps({ params }) {
   const libro = await getLibro(params.slug)
-  if (!libro) return { notFound: true }
+  // Si aún no sale (fecha futura), se vuelve a revisar en una hora
+  if (!libro) return { notFound: true, revalidate: 3600 }
 
   let contexto = null
   try {
@@ -415,7 +416,8 @@ export async function getStaticProps({ params }) {
     urlHermano = null
   }
 
-  return { props: { libro, slug: params.slug, contexto, universo, urlHermano }, revalidate: 3600 }
+  // Se regenera como máximo una vez al día (antes cada hora)
+  return { props: sinEditado({ libro, slug: params.slug, contexto, universo, urlHermano }), revalidate: 86400 }
 }
 
 // Íconos simples de línea para los botones de "¿Dónde comprarlo?"

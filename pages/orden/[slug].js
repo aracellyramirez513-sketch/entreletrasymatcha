@@ -1,6 +1,6 @@
 import Head from 'next/head'
 import Link from 'next/link'
-import { getOrdenes, getOrden } from '../../lib/notion'
+import { getOrdenes, getOrden, sinEditado } from '../../lib/notion'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 import Comentarios from '../../components/Comentarios'
 import { recortar, jsonLdOrden, migas, scriptJsonLd } from '../../lib/seo'
@@ -259,8 +259,10 @@ export async function getStaticPaths() {
 
 export async function getStaticProps({ params }) {
   const orden = await getOrden(params.slug)
-  if (!orden) return { notFound: true }
-  return { props: { orden, slug: params.slug }, revalidate: 3600 }
+  // Si aún no sale (fecha futura), se vuelve a revisar en una hora
+  if (!orden) return { notFound: true, revalidate: 3600 }
+  // Se regenera como máximo una vez al día (antes cada hora)
+  return { props: sinEditado({ orden, slug: params.slug }), revalidate: 86400 }
 }
 
 // Íconos simples de línea para los botones de tiendas

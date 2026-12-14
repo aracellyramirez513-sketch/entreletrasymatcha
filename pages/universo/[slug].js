@@ -1,6 +1,6 @@
 import Head from 'next/head'
 import Link from 'next/link'
-import { getUniversos, getUniverso, getOrdenes } from '../../lib/notion'
+import { getUniversos, getUniverso, getOrdenes, sinEditado } from '../../lib/notion'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 import { recortar, jsonLdUniverso, migas, scriptJsonLd } from '../../lib/seo'
 
@@ -166,9 +166,11 @@ export async function getStaticProps({ params }) {
     getUniverso(params.slug),
     getOrdenes(),
   ])
-  if (!universo) return { notFound: true }
+  // Si aún no sale (fecha futura), se vuelve a revisar en una hora
+  if (!universo) return { notFound: true, revalidate: 3600 }
 
   const seriesDelUniverso = ordenes.filter(o => o.universo && o.universo.id === universo.id)
 
-  return { props: { universo, seriesDelUniverso, slug: params.slug }, revalidate: 3600 }
+  // Se regenera como máximo una vez al día (antes cada hora)
+  return { props: sinEditado({ universo, seriesDelUniverso, slug: params.slug }), revalidate: 86400 }
 }
