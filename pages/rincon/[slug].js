@@ -127,19 +127,31 @@ function recortar(str, max = 160) {
 }
 
 // ─── Armado de la lista ──────────────────────────────────────────────────────
-// Cada Encabezado 2 o 3 de Notion abre la tarjeta de un libro.
+// Lista simple: cada Encabezado 2 o 3 de Notion abre la tarjeta de un libro.
+// Lista con secciones: si la lista usa algún Encabezado 3, cada Encabezado 2
+// pasa a ser el título de una sección (por ejemplo, una película) y los
+// párrafos que lo siguen son su descripción; cada Encabezado 3 abre la tarjeta
+// de un libro dentro de esa sección.
 // Lo que va antes del primer encabezado es la introducción.
 // Un divisor (---) cierra la tarjeta actual: lo que viene después es el cierre.
 
 function armarLista(bloques) {
   const intro = []
+  const items = []
   const libros = []
   const cierre = []
+  const usaSecciones = bloques.some(b => b.tipo === 'heading_3')
   let actual = null
 
   for (const b of bloques) {
+    if (usaSecciones && b.tipo === 'heading_2') {
+      actual = { tipo: 'seccion', id: b.id, titulo: b.texto, bloques: [] }
+      items.push(actual)
+      continue
+    }
     if (b.tipo === 'heading_2' || b.tipo === 'heading_3') {
-      actual = { id: b.id, titulo: b.texto, bloques: [] }
+      actual = { tipo: 'libro', id: b.id, titulo: b.texto, bloques: [] }
+      items.push(actual)
       libros.push(actual)
       continue
     }
@@ -148,11 +160,11 @@ function armarLista(bloques) {
       continue
     }
     if (actual) actual.bloques.push(b)
-    else if (libros.length === 0) intro.push(b)
+    else if (items.length === 0) intro.push(b)
     else cierre.push(b)
   }
 
-  return { intro, libros, cierre }
+  return { intro, items, libros, cierre, usaSecciones }
 }
 
 // Dentro de una tarjeta:
@@ -373,6 +385,43 @@ function TarjetaLibro({ libro, numero, et }) {
   )
 }
 
+// Título de una sección dentro de una lista (por ejemplo, la película)
+function SeccionLista({ seccion, et, primera }) {
+  const titulo = textoPlano(seccion.titulo)
+  return (
+    <section style={{
+      background:et.bg,
+      border:`1px solid ${et.border}`,
+      borderLeft:`4px solid ${et.color}`,
+      borderRadius:12,
+      padding:'1rem 1.15rem 0.35rem',
+      marginTop: primera ? 0 : '1.5rem',
+    }}>
+      <h2 style={{ fontSize:20, fontWeight:700, color:'var(--text-dark)', lineHeight:1.3, margin:'0 0 0.6rem' }}>
+        <Texto segs={seccion.titulo} et={et} />
+      </h2>
+      <Bloques bloques={seccion.bloques} et={et} alt={titulo} compacto />
+    </section>
+  )
+}
+
+// Dibuja las secciones y tarjetas de una lista; con secciones, la numeración
+// de los libros parte de nuevo en cada sección
+function ItemsLista({ lista, et }) {
+  let numero = 0
+  let primeraSeccion = true
+  return lista.items.map(item => {
+    if (item.tipo === 'seccion') {
+      numero = 0
+      const primera = primeraSeccion
+      primeraSeccion = false
+      return <SeccionLista key={item.id} seccion={item} et={et} primera={primera} />
+    }
+    numero += 1
+    return <TarjetaLibro key={item.id} libro={item} numero={numero} et={et} />
+  })
+}
+
 // ─── Página ──────────────────────────────────────────────────────────────────
 
 export default function DetallePost({ post, slug }) {
@@ -449,7 +498,7 @@ export default function DetallePost({ post, slug }) {
             <div>
               {lista.intro.length > 0 && <Bloques bloques={lista.intro} et={et} alt={post.titulo} />}
               <div style={{ display:'flex', flexDirection:'column', gap:14, margin:'1.5rem 0' }}>
-                {lista.libros.map((libro, i) => <TarjetaLibro key={libro.id} libro={libro} numero={i + 1} et={et} />)}
+                <ItemsLista lista={lista} et={et} />
               </div>
               {lista.cierre.length > 0 && <Bloques bloques={lista.cierre} et={et} alt={post.titulo} />}
             </div>
