@@ -2,6 +2,7 @@ import Head from 'next/head'
 import Link from 'next/link'
 import { useState, useMemo, useEffect } from 'react'
 import { getTodo, sinEditado } from '../lib/notion'
+import { getUrlHermano } from '../lib/sitioHermano'
 import { Stars, Pill, SiteHeader, Perfil, Sidebar, Newsletter, Footer, TiendaFranja } from '../components/ui'
 
 const entryTypes = {
@@ -875,7 +876,7 @@ export async function getStaticProps() {
   }
   const favoritosAmazon = candidatos.slice(0, 4)
   return {
-    props: sinEditado({ libros, vinetas, rincon, leyendo, ordenes, favoritosAmazon }),
+    props: sinEditado({ libros, vinetas, rincon, leyendo, ordenes, favoritosAmazon, urlHermano: await getUrlHermano('/') }),
     // Se regenera como máximo una vez por hora (antes cada minuto)
     revalidate: 3600,
   }

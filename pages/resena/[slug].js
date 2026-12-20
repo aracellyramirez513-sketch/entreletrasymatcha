@@ -4,45 +4,10 @@ import { getLibros, getLibro, getContextoSerie, getUniversos, sinEditado } from 
 import { Stars, Pill, SiteHeader, Newsletter, Footer, TiendaBanner } from '../../components/ui'
 import Comentarios from '../../components/Comentarios'
 import { recortar, jsonLdResena, migas, scriptJsonLd } from '../../lib/seo'
+import { getUrlHermano } from '../../lib/sitioHermano'
 
-// Sitio hermano (Reading with Matcha, en inglés).
-// Casi todas las reseñas tienen el mismo slug en ambos sitios. El botón solo aparece
-// si la reseña está publicada allá, revisando el sitemap de RWM.
-const BASE_HERMANO = 'https://www.readingwithmatcha.com'
-const BASE_SITIO = 'https://www.entreletrasymatcha.com'
-
-// Reseñas cuyo slug cambia entre los dos sitios (slug ELYM: slug RWM)
-const EXCEPCIONES_SLUG_HERMANO = {
-  'besar-a-un-angel': 'kiss-an-angel',
-  'shield-of-sparrow': 'shield-of-sparrows',
-}
-
-// El sitemap se lee una vez y se reutiliza unos minutos, para no pedirlo en cada reseña del build.
-let cacheHermano = { en: 0, promesa: null }
-
-function getSlugsResenasHermano() {
-  const ahora = Date.now()
-  if (cacheHermano.promesa && ahora - cacheHermano.en < 10 * 60 * 1000) return cacheHermano.promesa
-  const controller = new AbortController()
-  const timer = setTimeout(() => controller.abort(), 5000)
-  const promesa = fetch(`${BASE_HERMANO}/sitemap.xml`, { signal: controller.signal })
-    .then(r => (r.ok ? r.text() : ''))
-    .then(xml => {
-      const slugs = new Set()
-      for (const m of xml.matchAll(/<loc>[^<]*\/resena\/([^<\/]+)<\/loc>/g)) slugs.add(m[1])
-      return slugs
-    })
-    .catch(() => new Set())
-    .finally(() => clearTimeout(timer))
-  cacheHermano = { en: ahora, promesa }
-  return promesa
-}
-
-async function getUrlResenaHermano(slug) {
-  const slugHermano = EXCEPCIONES_SLUG_HERMANO[slug] || slug
-  const slugs = await getSlugsResenasHermano()
-  return slugs.has(slugHermano) ? `${BASE_HERMANO}/resena/${slugHermano}` : null
-}
+// Versión en inglés en Reading with Matcha: se busca con getUrlHermano
+// (lib/sitioHermano.js). El hreflang lo pone _app.js.
 
 function LinkResenaHermano({ url }) {
   return (
@@ -226,8 +191,6 @@ export default function DetalleLibro({ libro, slug, contexto, universo = null, u
         <meta property="og:description" content={descripcionSEO} />
         {libro.portada && <meta property="og:image" content={libro.portada} />}
         <meta name="twitter:card" content={libro.portada ? 'summary_large_image' : 'summary'} />
-        {urlHermano && <link rel="alternate" hrefLang="es" href={`${BASE_SITIO}/resena/${slug}`} />}
-        {urlHermano && <link rel="alternate" hrefLang="en" href={urlHermano} />}
         <script type="application/ld+json" dangerouslySetInnerHTML={scriptJsonLd(
           jsonLdResena(libro, ruta),
           migas([
@@ -409,12 +372,7 @@ export async function getStaticProps({ params }) {
     universo = null
   }
 
-  let urlHermano = null
-  try {
-    urlHermano = await getUrlResenaHermano(params.slug)
-  } catch (e) {
-    urlHermano = null
-  }
+  const urlHermano = await getUrlHermano(`/resena/${params.slug}`)
 
   // Se regenera como máximo una vez al día (antes cada hora)
   return { props: sinEditado({ libro, slug: params.slug, contexto, universo, urlHermano }), revalidate: 86400 }

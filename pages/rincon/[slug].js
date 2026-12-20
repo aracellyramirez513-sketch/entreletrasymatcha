@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { getRincon, getPost, sinEditado } from '../../lib/notion'
+import { getUrlHermano } from '../../lib/sitioHermano'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 import Comentarios from '../../components/Comentarios'
 
@@ -551,5 +552,6 @@ export async function getStaticProps({ params }) {
   // Si aún no sale (fecha futura), se vuelve a revisar en una hora
   if (!post) return { notFound: true, revalidate: 3600 }
   // Se regenera como máximo una vez al día (antes cada hora)
-  return { props: sinEditado({ post, slug: params.slug }), revalidate: 86400 }
+  const urlHermano = await getUrlHermano(`/rincon/${params.slug}`)
+  return { props: sinEditado({ post, slug: params.slug, urlHermano }), revalidate: 86400 }
 }

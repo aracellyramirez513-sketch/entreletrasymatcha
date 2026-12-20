@@ -4,6 +4,7 @@ import { getOrdenes, getOrden, sinEditado } from '../../lib/notion'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 import Comentarios from '../../components/Comentarios'
 import { recortar, jsonLdOrden, migas, scriptJsonLd } from '../../lib/seo'
+import { getUrlHermano } from '../../lib/sitioHermano'
 
 const tipoOrdenInfo = {
   'Orden estricto':             { color: '#712B13', bg: '#FAECE7', border: '#F0997B', desc: 'Leer estrictamente en este orden — los libros se conectan directamente.' },
@@ -262,7 +263,8 @@ export async function getStaticProps({ params }) {
   // Si aún no sale (fecha futura), se vuelve a revisar en una hora
   if (!orden) return { notFound: true, revalidate: 3600 }
   // Se regenera como máximo una vez al día (antes cada hora)
-  return { props: sinEditado({ orden, slug: params.slug }), revalidate: 86400 }
+  const urlHermano = await getUrlHermano(`/orden/${params.slug}`)
+  return { props: sinEditado({ orden, slug: params.slug, urlHermano }), revalidate: 86400 }
 }
 
 // Íconos simples de línea para los botones de tiendas
