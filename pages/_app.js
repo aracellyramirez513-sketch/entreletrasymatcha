@@ -1,6 +1,7 @@
 import '../styles/globals.css'
 import Head from 'next/head'
 import { useRouter } from 'next/router'
+import { Analytics } from '@vercel/analytics/next'
 
 // Dirección oficial del sitio. Siempre con www, que es la que usa Vercel.
 const SITE_URL = 'https://www.entreletrasymatcha.com'
@@ -26,6 +27,7 @@ export default function App({ Component, pageProps }) {
         {urlHermano && <link rel="alternate" hrefLang="en" href={urlHermano} key="hreflang-en" />}
       </Head>
       <Component {...pageProps} />
+      <Analytics />
     </>
   )
 }
