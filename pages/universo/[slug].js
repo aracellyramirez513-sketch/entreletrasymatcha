@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { getUniversos, getUniverso, getOrdenes, sinEditado } from '../../lib/notion'
 import { Pill, SiteHeader, Newsletter, Footer } from '../../components/ui'
 import { recortar, jsonLdUniverso, migas, scriptJsonLd } from '../../lib/seo'
+import { getUrlHermano } from '../../lib/sitioHermano'
 
 export default function DetalleUniverso({ universo, seriesDelUniverso, slug }) {
   if (!universo) return <div className="container"><p>Universo no encontrado</p></div>
@@ -172,5 +173,6 @@ export async function getStaticProps({ params }) {
   const seriesDelUniverso = ordenes.filter(o => o.universo && o.universo.id === universo.id)
 
   // Se regenera como máximo una vez al día (antes cada hora)
-  return { props: sinEditado({ universo, seriesDelUniverso, slug: params.slug }), revalidate: 86400 }
+  const urlHermano = await getUrlHermano(`/universo/${params.slug}`)
+  return { props: sinEditado({ universo, seriesDelUniverso, slug: params.slug, urlHermano }), revalidate: 86400 }
 }

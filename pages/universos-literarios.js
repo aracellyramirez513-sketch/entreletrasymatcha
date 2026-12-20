@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import Link from 'next/link'
 import { getUniversos, getOrdenes, sinEditado } from '../lib/notion'
+import { getUrlHermano } from '../lib/sitioHermano'
 import { SiteHeader, Newsletter, Footer } from '../components/ui'
 
 export default function UniversosLiterarios({ universos }) {
@@ -121,5 +122,6 @@ export async function getStaticProps() {
     return { ...u, num_series: seriesDelUniverso.length }
   })
 
-  return { props: sinEditado({ universos: universosEnriquecidos }), revalidate: 3600 }
+  const urlHermano = await getUrlHermano('/universos-literarios')
+  return { props: sinEditado({ universos: universosEnriquecidos, urlHermano }), revalidate: 3600 }
 }
